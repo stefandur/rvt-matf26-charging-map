@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs the given command inside the `node` container from docker-compose.yml.
+# The project root is mounted at /app, so commands always run in the project root.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# On Linux the container must write as your own user (node_modules/, .serverless/). The image's `node`
+# user is uid 1000, which is not you when your uid is something else (e.g. a domain account), so run
+# as your uid instead. HOME=/tmp gives npm and serverless a writable home in the container.
+# Docker Desktop (macOS, Windows) maps file owners by itself, so there the default user stays.
+if [ "$(uname -s)" = "Linux" ]; then
+  set -- --user "$(id -u):$(id -g)" --env HOME=/tmp node "$@"
+else
+  set -- node "$@"
+fi
+
+exec docker compose --progress quiet -f "$ROOT/docker-compose.yml" run --rm "$@"

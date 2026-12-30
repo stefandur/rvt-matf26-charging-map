@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EV punjači u Srbiji</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 38'%3E%3Cpath d='M13 1C6.4 1 1 6.3 1 12.9 1 22 13 37 13 37s12-15 12-24.1C25 6.3 19.6 1 13 1z' fill='%231f6f50'/%3E%3Cpath d='M14.6 5.5 8 14.6h4.3l-1.4 7.9 6.9-9.6h-4.4z' fill='%23fff'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>EV punjači u Srbiji</h1>
+
+      <form id="search" role="search">
+        <label class="visually-hidden" for="town">Grad</label>
+        <input id="town" type="search" placeholder="Grad, npr. Beograd" value="Beograd" autocomplete="off" />
+        <button type="submit">Pretraži</button>
+      </form>
+
+      <label class="visually-hidden" for="town-list">Izaberite grad iz liste</label>
+      <select id="town-list">
+        <option value="">Izaberite grad…</option>
+      </select>
+
+      <button id="all" type="button" class="secondary">Cela Srbija</button>
+      <button id="nearby-open" type="button" class="secondary" aria-controls="nearby">Punjači u blizini</button>
+    </header>
+
+    <div class="toolbar">
+      <p id="status" role="status" aria-live="polite"></p>
+
+      <div class="filters">
+        <label><input id="verified" type="checkbox" /> Samo verifikovani</label>
+        <label>
+          Najmanje priključaka
+          <select id="min-points">
+            <option value="1">bilo koliko</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+        <label>
+          Snaga
+          <select id="min-power" title="Najveća snaga punjača">
+            <option value="0">bilo koja</option>
+            <option value="11">od 11 kW</option>
+            <option value="22">od 22 kW</option>
+            <option value="50">od 50 kW (brzi)</option>
+            <option value="150">od 150 kW (ultrabrzi)</option>
+          </select>
+        </label>
+        <label>
+          Priključak
+          <select id="connector">
+            <option value="">bilo koji</option>
+            <option value="CCS">CCS</option>
+            <option value="Type 2">Type 2</option>
+            <option value="CHAdeMO">CHAdeMO</option>
+            <option value="Tesla">Tesla</option>
+          </select>
+        </label>
+      </div>
+
+      <button id="refresh" type="button" class="secondary" title="Odmah preuzmi najnovije podatke sa Open Charge Map">
+        Osveži podatke
+      </button>
+    </div>
+
+    <div class="content">
+      <!-- "Punjači u blizini": a point on the map, a radius, and the chargers in that circle by distance. -->
+      <aside id="nearby" hidden aria-labelledby="nearby-title">
+        <button id="nearby-close" type="button" class="close" aria-label="Zatvori punjače u blizini">&times;</button>
+        <h2 id="nearby-title">Punjači u blizini</h2>
+        <p class="hint">Kliknite na mapu da postavite tačku (možete je i prevući), ili:</p>
+        <div class="nearby-controls">
+          <button id="my-location" type="button">Moja lokacija</button>
+          <label>
+            Poluprečnik
+            <select id="radius">
+              <option value="10">10 km</option>
+              <option value="20">20 km</option>
+              <option value="30">30 km</option>
+              <option value="50">50 km</option>
+            </select>
+          </label>
+        </div>
+        <p id="nearby-summary" aria-live="polite"></p>
+        <ol id="nearby-list"></ol>
+      </aside>
+
+      <main id="map" aria-label="Mapa punjača"></main>
+
+      <aside id="details" hidden>
+        <button id="details-close" type="button" class="close" aria-label="Zatvori detalje">&times;</button>
+        <div id="details-body"></div>
+      </aside>
+    </div>
+
+    <footer>
+      Podaci o punjačima:
+      <a href="https://openchargemap.org" target="_blank" rel="noopener">Open Charge Map</a>
+      <span id="synced"></span>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <!-- Written by npm run upload: window.EV_CONFIG = { apiUrl: "..." }. Missing when the page is opened from the folder. -->
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

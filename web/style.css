@@ -1,0 +1,444 @@
+:root {
+  --green: #1f6f50;
+  --green-dark: #17553d;
+  --line: #dde3e0;
+  --muted: #5b6662;
+  --cluster: #2f6fb5;
+  --point: #6a3fb5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: #1d2421;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--green);
+  color: white;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0 1rem 0 0;
+}
+
+form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input,
+button,
+select {
+  font: inherit;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+input[type="search"] {
+  width: 14rem;
+}
+
+button {
+  cursor: pointer;
+  background: white;
+  color: var(--green-dark);
+  font-weight: 600;
+}
+
+button:hover {
+  background: #eef5f1;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+button.secondary {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+  font-weight: 500;
+}
+
+header button.secondary:hover {
+  background: var(--green-dark);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: #f6f8f7;
+  color: var(--green-dark);
+}
+
+.toolbar button.secondary:hover {
+  background: #e6eeea;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.filters select {
+  border-color: var(--line);
+  padding: 0.2rem 0.4rem;
+}
+
+#status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.content {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#map {
+  flex: 1;
+}
+
+/* "Punjači u blizini" is open: a click on the map puts the point there. */
+#map.picking.leaflet-container {
+  cursor: crosshair;
+}
+
+/* "Punjači u blizini", left of the map. */
+#nearby {
+  position: relative;
+  width: 21rem;
+  max-width: 100%;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  border-right: 1px solid var(--line);
+  background: white;
+}
+
+#nearby[hidden] {
+  display: none;
+}
+
+#nearby h2 {
+  font-size: 1.15rem;
+  margin: 0 2rem 0.5rem 0;
+}
+
+#nearby .hint,
+#nearby-summary {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.nearby-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.nearby-controls button {
+  background: var(--green);
+  color: white;
+}
+
+.nearby-controls button:hover {
+  background: var(--green-dark);
+}
+
+.nearby-controls select {
+  border-color: var(--line);
+  padding: 0.2rem 0.4rem;
+}
+
+#nearby-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#nearby-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  font-weight: normal;
+  color: inherit;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+#nearby-list button:hover {
+  background: #eef5f1;
+}
+
+#nearby-list strong {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#nearby-list small {
+  grid-column: 1;
+  color: var(--muted);
+}
+
+#nearby-list .power {
+  color: var(--green-dark);
+}
+
+#nearby-list .distance {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 600;
+  color: var(--green-dark);
+  white-space: nowrap;
+}
+
+/* The point itself: a purple dot with a white edge. */
+.point {
+  background: none;
+  border: none;
+}
+
+.point span,
+.legend-point {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--point);
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px var(--point), 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.legend-point {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  margin: 0 3px;
+}
+
+/* Details of one charger, next to the map. */
+#details {
+  position: relative;
+  width: 24rem;
+  max-width: 100%;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  border-left: 1px solid var(--line);
+  background: white;
+}
+
+#details[hidden] {
+  display: none;
+}
+
+#details dl {
+  font-size: 0.9rem;
+}
+
+#details h2 {
+  font-size: 1.15rem;
+  margin: 0 2rem 0.75rem 0;
+}
+
+#details h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+#details table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+#details th,
+#details td {
+  text-align: left;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+#details .links {
+  margin-top: 1rem;
+}
+
+button.close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0.2rem 0.5rem;
+  color: var(--muted);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The popup on the map. */
+.popup h3 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.popup button {
+  margin-top: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  background: var(--green);
+  color: white;
+}
+
+.popup button:hover {
+  background: var(--green-dark);
+}
+
+/* The markers: Leaflet's divIcon draws a white box unless told otherwise. */
+.pin {
+  background: none;
+  border: none;
+}
+
+/* Marker groups in one neutral color, so they don't look like the colors of the chargers. */
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background-color: rgba(47, 111, 181, 0.3);
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  background-color: var(--cluster);
+  color: white;
+  font-weight: 600;
+}
+
+.legend {
+  background: white;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  line-height: 1.6;
+}
+
+.legend div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend svg {
+  width: 14px;
+  height: 21px;
+}
+
+.legend-cluster {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cluster);
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 600;
+  box-shadow: 0 0 0 3px rgba(47, 111, 181, 0.3);
+}
+
+footer {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .filters {
+    margin-left: 0;
+  }
+
+  #nearby {
+    position: absolute;
+    inset: auto 0 0 0;
+    width: auto;
+    max-height: 45vh;
+    z-index: 1000;
+    border-right: none;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  #details {
+    position: absolute;
+    inset: auto 0 0 0;
+    width: auto;
+    max-height: 60vh;
+    z-index: 1000;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
+  }
+}
