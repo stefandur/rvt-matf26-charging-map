@@ -1,0 +1,10 @@
+node_modules/
+.serverless/
+.env
+
+resenje/
+VODIC.md
+PROJEKAT2026.md
+.build/
+certs/
+docs/architecture/go-diagrams/

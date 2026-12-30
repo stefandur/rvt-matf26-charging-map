@@ -1,0 +1,193 @@
+service: ev-chargers
+
+frameworkVersion: "3"
+
+# Reads .env, so ${env:OCM_API_KEY} gets your key without it being in this file.
+useDotenv: true
+
+provider:
+  name: aws
+  # Go: a "custom runtime". Each Lambda is one Linux binary called bootstrap (go run ./scripts/build).
+  runtime: provided.al2023
+  region: us-east-1
+  stage: local
+  # Every Lambda gets the table names. The Go code reads them in internal/db.
+  environment:
+    TABLE_NAME: chargers-${sls:stage}
+    META_TABLE_NAME: chargers-meta-${sls:stage}
+    # MiniStack itself gives Python and Node Lambdas the address of its services, but not Go (provided.*)
+    # ones: without this, the AWS SDK would call the real AWS. Not needed in real AWS.
+    AWS_ENDPOINT_URL: http://127.0.0.1:4566
+
+  # CORS: the page (from the S3 website) may read the API's answers. Only that origin, only GET and POST.
+  httpApi:
+    cors:
+      allowedOrigins:
+        - http://ev-chargers-web-${sls:stage}.s3-website.localhost:4566
+      allowedMethods:
+        - GET
+        - POST
+
+  # What the Lambdas may do with the tables (IAM): only the operations the code uses, only on our tables.
+  # A Query on a GSI needs the index's own ARN too, hence the second Resource.
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:BatchWriteItem # sync: put and delete chargers
+            - dynamodb:Scan # sync: which chargers are stored; GET /chargers without a town; GET /nearby
+            - dynamodb:Query # GET /chargers?town=... on TownIndex
+            - dynamodb:GetItem # GET /chargers/{id}
+          Resource:
+            - !GetAtt ChargersTable.Arn
+            - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem # sync: the summary
+            - dynamodb:GetItem # GET /towns, and the 60 s limit of POST /sync
+          Resource:
+            - !GetAtt MetaTable.Arn
+
+# Every Lambda has its own zip, already built by `go run ./scripts/build` (.build/<name>.zip), so
+# Serverless doesn't pack anything itself.
+package:
+  individually: true
+
+plugins:
+  - serverless-localstack
+
+custom:
+  localstack:
+    stages:
+      - local
+    host: http://ministack
+    edgePort: 4566
+
+functions:
+  # Downloads every charger in Serbia from Open Charge Map into the table.
+  syncChargers:
+    handler: bootstrap
+    package:
+      artifact: .build/sync-chargers.zip
+    # Downloading and writing the ~130 chargers takes a few seconds. HTTP API waits at most 30 s
+    # for a Lambda, so more than 29 would only matter for the schedule.
+    timeout: 29
+    environment:
+      OCM_API_KEY: ${env:OCM_API_KEY}
+      # Optional, only behind a proxy (README, "Mreža sa proxy-jem"). Empty: directly to OCM.
+      OCM_PROXY: ${env:OCM_PROXY, ''}
+      OCM_CA_FILE: ${env:OCM_CA_FILE, ''}
+    events:
+      # "Ažurni podaci": on its own, every 5 minutes.
+      - schedule: rate(5 minutes)
+      # "Ručno osvežavanje": the button on the page.
+      - httpApi:
+          path: /sync
+          method: post
+
+  # GET /chargers?town=Beograd (Query on TownIndex) and GET /chargers (all of Serbia, Scan).
+  # Both take the filters ?verified=true and ?minPoints=N.
+  getChargers:
+    handler: bootstrap
+    package:
+      artifact: .build/get-chargers.zip
+    events:
+      - httpApi:
+          path: /chargers
+          method: get
+
+  # GET /chargers/{id}: one charger with its details (GetItem).
+  getCharger:
+    handler: bootstrap
+    package:
+      artifact: .build/get-charger.zip
+    events:
+      - httpApi:
+          path: /chargers/{id}
+          method: get
+
+  # GET /nearby?lat=..&lon=..&radiusKm=20: the chargers around a point, nearest first ("Punjači u blizini").
+  # A Scan (DynamoDB can't search by distance), with the same filters as GET /chargers.
+  getNearby:
+    handler: bootstrap
+    package:
+      artifact: .build/get-nearby.zip
+    events:
+      - httpApi:
+          path: /nearby
+          method: get
+
+  # GET /towns: the towns that have chargers, with their counts, and the time of the last sync.
+  getTowns:
+    handler: bootstrap
+    package:
+      artifact: .build/get-towns.zip
+    events:
+      - httpApi:
+          path: /towns
+          method: get
+
+resources:
+  Resources:
+    # One item per charger. Partition key chargerId: GET /chargers/{id} is a GetItem.
+    # GSI TownIndex (partition key town): "the chargers in a town" is a Query, not a Scan.
+    ChargersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: chargers-${sls:stage}
+        AttributeDefinitions:
+          - AttributeName: chargerId
+            AttributeType: S
+          - AttributeName: town
+            AttributeType: S
+        KeySchema:
+          - AttributeName: chargerId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: TownIndex
+            KeySchema:
+              - AttributeName: town
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+
+    # One item, metaKey = "summary": time of the last sync, number of chargers, chargers per town.
+    MetaTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: chargers-meta-${sls:stage}
+        AttributeDefinitions:
+          - AttributeName: metaKey
+            AttributeType: S
+        KeySchema:
+          - AttributeName: metaKey
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    # The page: a bucket set up as a static website (npm run upload puts web/ into it).
+    WebBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ev-chargers-web-${sls:stage}
+        WebsiteConfiguration:
+          IndexDocument: index.html
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          IgnorePublicAcls: true
+          BlockPublicPolicy: false
+          RestrictPublicBuckets: false
+
+    # Anyone may read the page's files (only read, only this bucket).
+    WebBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref WebBucket
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: s3:GetObject
+              Resource: !Join ["", [!GetAtt WebBucket.Arn, "/*"]]
